@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATM Long Straddle Backtester</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+
+<!-- ── NAV ──────────────────────────────────────────────────── -->
+<nav class="navbar navbar-dark bg-dark border-bottom border-secondary px-4 py-2">
+  <span class="navbar-brand fw-bold fs-5">
+    <i class="bi bi-bar-chart-steps text-success me-2"></i>
+    ATM Long Straddle Backtester
+  </span>
+  <span class="badge bg-warning text-dark">Educational — Not Financial Advice</span>
+</nav>
+
+<div class="container-fluid px-0">
+  <div class="row g-0" style="min-height:calc(100vh - 56px)">
+
+    <!-- ── SIDEBAR ────────────────────────────────────────────── -->
+    <aside class="col-12 col-xl-3 sidebar border-end border-secondary p-3 overflow-auto">
+      <form id="backtestForm" novalidate>
+
+        <!-- File Upload -->
+        <div class="mb-4">
+          <h6 class="sidebar-section-title">
+            <i class="bi bi-upload me-1"></i> Data Files
+          </h6>
+
+          <label class="form-label small text-secondary">Spot CSV
+            <span data-bs-toggle="tooltip" title="Columns: timestamp, open, high, low, close, volume (5-min bars)">
+              <i class="bi bi-info-circle"></i>
+            </span>
+          </label>
+          <div class="drop-zone mb-3" id="spotDropZone">
+            <i class="bi bi-file-earmark-spreadsheet fs-4 text-secondary"></i>
+            <p class="small mb-1 mt-1">Drag &amp; drop or click to upload</p>
+            <p class="tiny text-muted mb-0">nifty_5min.csv</p>
+            <input type="file" id="spot_file" name="spot_file" accept=".csv" class="d-none" required />
+          </div>
+          <div id="spotFileName" class="file-name-badge d-none"></div>
+
+          <label class="form-label small text-secondary">Options CSV
+            <span data-bs-toggle="tooltip" title="Columns: timestamp, strike, option_type (CE/PE), close">
+              <i class="bi bi-info-circle"></i>
+            </span>
+          </label>
+          <div class="drop-zone mb-2" id="optDropZone">
+            <i class="bi bi-file-earmark-spreadsheet fs-4 text-secondary"></i>
+            <p class="small mb-1 mt-1">Drag &amp; drop or click to upload</p>
+            <p class="tiny text-muted mb-0">nifty_options.csv</p>
+            <input type="file" id="options_file" name="options_file" accept=".csv" class="d-none" required />
+          </div>
+          <div id="optFileName" class="file-name-badge d-none"></div>
+
+          <button type="button" class="btn btn-outline-secondary btn-sm w-100 mt-2" id="loadSampleBtn">
+            <i class="bi bi-lightning-charge me-1"></i> Load Sample Data
+          </button>
+        </div>
+
+        <!-- Expiry Dates -->
+        <div class="mb-4">
+          <h6 class="sidebar-section-title">
+            <i class="bi bi-calendar3 me-1"></i> Expiry Dates
+          </h6>
+          <label class="form-label small text-secondary">One date per line (YYYY-MM-DD)</label>
+          <textarea class="form-control form-control-sm font-mono" id="expiry_dates" name="expiry_dates"
+            rows="5" placeholder="2024-01-18&#10;2024-01-25&#10;2024-02-01" required></textarea>
+        </div>
+
+        <!-- Time Windows -->
+        <div class="mb-4">
+          <h6 class="sidebar-section-title">
+            <i class="bi bi-clock me-1"></i> Time Windows (IST)
+          </h6>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">Entry Start</label>
+              <input type="time" class="form-control form-control-sm" name="entry_start" value="09:45" />
+            </div>
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">Entry End</label>
+              <input type="time" class="form-control form-control-sm" name="entry_end" value="12:30" />
+            </div>
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">Time Stop</label>
+              <input type="time" class="form-control form-control-sm" name="time_stop" value="14:00" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Indicator Params -->
+        <div class="mb-4">
+          <h6 class="sidebar-section-title">
+            <i class="bi bi-graph-up me-1"></i> Indicator Parameters
+          </h6>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">DEMA Period</label>
+              <input type="number" class="form-control form-control-sm" name="dema_period" value="20" min="2" />
+            </div>
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">RSI Period</label>
+              <input type="number" class="form-control form-control-sm" name="rsi_period" value="14" min="2" />
+            </div>
+            <div class="col-4">
+              <label class="form-label tiny text-secondary">MACD Fast</label>
+              <input type="number" class="form-control form-control-sm" name="macd_fast" value="12" min="2" />
+            </div>
+            <div class="col-4">
+              <label class="form-label tiny text-secondary">MACD Slow</label>
+              <input type="number" class="form-control form-control-sm" name="macd_slow" value="26" min="2" />
+            </div>
+            <div class="col-4">
+              <label class="form-label tiny text-secondary">Signal</label>
+              <input type="number" class="form-control form-control-sm" name="macd_signal" value="9" min="2" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Entry Filters -->
+        <div class="mb-4">
+          <h6 class="sidebar-section-title">
+            <i class="bi bi-funnel me-1"></i> Entry Filters
+          </h6>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">VWAP Prox %</label>
+              <input type="number" step="0.01" class="form-control form-control-sm" name="vwap_proximity_pct" value="0.15" />
+            </div>
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">DEMA Slope %</label>
+              <input type="number" step="0.01" class="form-control form-control-sm" name="dema_slope_threshold" value="0.05" />
+            </div>
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">Slope Lookback</label>
+              <input type="number" class="form-control form-control-sm" name="dema_slope_lookback" value="6" min="1" />
+            </div>
+            <div class="col-3">
+              <label class="form-label tiny text-secondary">RSI Low</label>
+              <input type="number" class="form-control form-control-sm" name="rsi_lower" value="45" />
+            </div>
+            <div class="col-3">
+              <label class="form-label tiny text-secondary">RSI High</label>
+              <input type="number" class="form-control form-control-sm" name="rsi_upper" value="55" />
+            </div>
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">MACD Hist Thr.</label>
+              <input type="number" step="0.1" class="form-control form-control-sm" name="macd_hist_threshold" value="2.0" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Exit Rules -->
+        <div class="mb-4">
+          <h6 class="sidebar-section-title">
+            <i class="bi bi-sign-stop me-1"></i> Exit Rules
+          </h6>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">Profit Target %</label>
+              <input type="number" step="0.01" class="form-control form-control-sm" name="profit_target_pct" value="0.27" />
+            </div>
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">Stop Loss %</label>
+              <input type="number" step="0.01" class="form-control form-control-sm" name="stop_loss_pct" value="0.33" />
+            </div>
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">No-Move Mins</label>
+              <input type="number" class="form-control form-control-sm" name="no_move_minutes" value="45" />
+            </div>
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">No-Move Thr %</label>
+              <input type="number" step="0.01" class="form-control form-control-sm" name="no_move_threshold_pct" value="0.30" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Position & Costs -->
+        <div class="mb-4">
+          <h6 class="sidebar-section-title">
+            <i class="bi bi-currency-rupee me-1"></i> Position &amp; Costs
+          </h6>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">Lot Size</label>
+              <input type="number" class="form-control form-control-sm" name="lot_size" value="50" />
+            </div>
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">Capital (₹)</label>
+              <input type="number" class="form-control form-control-sm" name="capital" value="200000" />
+            </div>
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">Brokerage / order</label>
+              <input type="number" class="form-control form-control-sm" name="brokerage_per_order" value="20" />
+            </div>
+            <div class="col-6">
+              <label class="form-label tiny text-secondary">Slippage %</label>
+              <input type="number" step="0.001" class="form-control form-control-sm" name="slippage_pct" value="0.005" />
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-success w-100 fw-bold" id="runBtn">
+          <i class="bi bi-play-fill me-1"></i> Run Backtest
+        </button>
+      </form>
+    </aside>
+
+    <!-- ── MAIN CONTENT ───────────────────────────────────────── -->
+    <main class="col-12 col-xl-9 p-4 overflow-auto">
+
+      <!-- Idle state -->
+      <div id="idleState" class="text-center py-5 mt-5">
+        <i class="bi bi-bar-chart-line display-1 text-secondary opacity-50"></i>
+        <h4 class="mt-3 text-secondary">Configure &amp; Run a Backtest</h4>
+        <p class="text-muted">Upload your data, set your parameters,<br />and click <strong>Run Backtest</strong>.</p>
+      </div>
+
+      <!-- Loading spinner -->
+      <div id="loadingState" class="text-center py-5 mt-5 d-none">
+        <div class="spinner-border text-success" style="width:3rem;height:3rem;" role="status"></div>
+        <p class="mt-3 text-secondary">Running backtest…</p>
+      </div>
+
+      <!-- Error alert -->
+      <div id="errorAlert" class="alert alert-danger d-none" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        <span id="errorMsg"></span>
+        <details class="mt-2" id="errorDetails" style="display:none">
+          <summary class="small">Traceback</summary>
+          <pre id="errorTraceback" class="small mt-1 text-danger"></pre>
+        </details>
+      </div>
+
+      <!-- Results -->
+      <div id="resultsSection" class="d-none">
+
+        <!-- Metric Cards -->
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3">
+            <div class="metric-card">
+              <div class="metric-label">Total Trades</div>
+              <div class="metric-value" id="mTrades">—</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="metric-card">
+              <div class="metric-label">Win Rate</div>
+              <div class="metric-value" id="mWinRate">—</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="metric-card">
+              <div class="metric-label">Total P&amp;L</div>
+              <div class="metric-value" id="mPnl">—</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="metric-card">
+              <div class="metric-label">Return on Capital</div>
+              <div class="metric-value" id="mRoC">—</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="metric-card">
+              <div class="metric-label">Profit Factor</div>
+              <div class="metric-value" id="mPF">—</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="metric-card">
+              <div class="metric-label">Max Drawdown</div>
+              <div class="metric-value text-danger" id="mDD">—</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="metric-card">
+              <div class="metric-label">Avg Win</div>
+              <div class="metric-value text-success" id="mAvgWin">—</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="metric-card">
+              <div class="metric-label">Avg Loss</div>
+              <div class="metric-value text-danger" id="mAvgLoss">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts row -->
+        <div class="row g-3 mb-4">
+          <div class="col-12 col-lg-8">
+            <div class="chart-card">
+              <div class="chart-title">Equity Curve</div>
+              <canvas id="equityChart" height="200"></canvas>
+            </div>
+          </div>
+          <div class="col-12 col-lg-4">
+            <div class="chart-card">
+              <div class="chart-title">Exit Reasons</div>
+              <canvas id="exitChart" height="200"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Monthly P&L chart -->
+        <div class="row g-3 mb-4">
+          <div class="col-12">
+            <div class="chart-card">
+              <div class="chart-title">Monthly P&amp;L</div>
+              <canvas id="monthlyChart" height="120"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Trade Log -->
+        <div class="chart-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="chart-title mb-0">Trade Log</div>
+            <button class="btn btn-outline-secondary btn-sm" id="exportBtn">
+              <i class="bi bi-download me-1"></i> Export CSV
+            </button>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm table-hover table-dark align-middle trade-table" id="tradeTable">
+              <thead class="table-header">
+                <tr>
+                  <th>#</th>
+                  <th>Entry Time</th>
+                  <th>Exit Time</th>
+                  <th>Strike</th>
+                  <th>Entry Prem</th>
+                  <th>Exit Prem</th>
+                  <th>Dur (min)</th>
+                  <th>Exit Reason</th>
+                  <th>P&amp;L (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="tradeTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Hidden file inputs store -->
+<input type="hidden" id="sampleSpotCsv" />
+<input type="hidden" id="sampleOptCsv" />
+<input type="hidden" id="sampleExpiry" />
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

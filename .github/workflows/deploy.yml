@@ -1,0 +1,59 @@
+name: CI / Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ── Lint & test ────────────────────────────────────────────────
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check imports resolve
+        run: python -c "from backtester import StrategyConfig, StraddleBacktester; print('OK')"
+
+      - name: Smoke-test Flask routes
+        run: |
+          python - <<'EOF'
+          from app import app
+          client = app.test_client()
+          resp = client.get('/')
+          assert resp.status_code == 200, f"/ returned {resp.status_code}"
+          resp = client.get('/api/sample-data')
+          assert resp.status_code == 200
+          import json
+          data = json.loads(resp.data)
+          assert 'spot_csv' in data and 'options_csv' in data
+          print("All smoke tests passed.")
+          EOF
+
+  # ── Deploy to Render ───────────────────────────────────────────
+  deploy:
+    name: Deploy to Render
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Trigger Render deploy hook
+        # Add your Render deploy hook URL as a secret named RENDER_DEPLOY_HOOK_URL
+        # Dashboard → your service → Settings → Deploy Hook → copy URL
+        if: ${{ secrets.RENDER_DEPLOY_HOOK_URL != '' }}
+        run: |
+          curl -s -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}" \
+            -o /dev/null -w "HTTP %{http_code}\n"

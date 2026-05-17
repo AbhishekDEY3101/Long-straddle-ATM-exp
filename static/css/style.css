@@ -1,0 +1,164 @@
+/* ── BASE ──────────────────────────────────────────────────── */
+:root {
+  --bg-dark:   #0d1117;
+  --bg-card:   #161b22;
+  --bg-sidebar:#13181f;
+  --border:    #30363d;
+  --text-muted:#8b949e;
+  --green:     #3fb950;
+  --red:       #f85149;
+  --accent:    #58a6ff;
+}
+
+body {
+  background: var(--bg-dark);
+  color: #e6edf3;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 0.875rem;
+}
+
+/* ── SIDEBAR ───────────────────────────────────────────────── */
+.sidebar {
+  background: var(--bg-sidebar);
+  width: 100%;
+  max-height: calc(100vh - 56px);
+}
+
+@media (min-width: 1200px) {
+  .sidebar { max-height: calc(100vh - 56px); position: sticky; top: 56px; }
+}
+
+.sidebar-section-title {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  margin-bottom: .6rem;
+  padding-bottom: .4rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ── FORM ──────────────────────────────────────────────────── */
+.form-control, .form-select {
+  background: #0d1117;
+  border-color: var(--border);
+  color: #e6edf3;
+  font-size: 0.8rem;
+}
+.form-control:focus, .form-select:focus {
+  background: #0d1117;
+  border-color: var(--accent);
+  color: #e6edf3;
+  box-shadow: 0 0 0 2px rgba(88,166,255,.2);
+}
+.form-label { margin-bottom: .2rem; }
+.tiny { font-size: 0.72rem; }
+.font-mono { font-family: 'Courier New', monospace; font-size: 0.8rem !important; }
+
+/* ── DROP ZONE ─────────────────────────────────────────────── */
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: .5rem;
+  padding: 1rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+.drop-zone:hover, .drop-zone.drag-over {
+  border-color: var(--accent);
+  background: rgba(88,166,255,.06);
+}
+.drop-zone.has-file {
+  border-color: var(--green);
+  background: rgba(63,185,80,.06);
+}
+.file-name-badge {
+  font-size: .72rem;
+  color: var(--green);
+  padding: .2rem .5rem;
+  background: rgba(63,185,80,.12);
+  border-radius: .25rem;
+  margin-top: -.5rem;
+  margin-bottom: .5rem;
+  word-break: break-all;
+}
+
+/* ── METRIC CARDS ──────────────────────────────────────────── */
+.metric-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  padding: 1rem;
+  height: 100%;
+}
+.metric-label {
+  font-size: .7rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-bottom: .3rem;
+}
+.metric-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* ── CHARTS ─────────────────────────────────────────────────── */
+.chart-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  padding: 1.25rem;
+}
+.chart-title {
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  margin-bottom: .75rem;
+}
+
+/* ── TRADE TABLE ───────────────────────────────────────────── */
+.trade-table {
+  font-size: .78rem;
+}
+.trade-table thead th {
+  color: var(--text-muted);
+  font-size: .7rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  border-color: var(--border);
+  background: var(--bg-sidebar);
+  white-space: nowrap;
+}
+.trade-table tbody tr { border-color: var(--border); }
+.trade-table tbody tr:hover { background: rgba(255,255,255,.03); }
+
+.badge-reason {
+  font-size: .65rem;
+  padding: .2em .5em;
+  border-radius: .25rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.reason-profit_target { background: rgba(63,185,80,.18); color: #3fb950; }
+.reason-stop_loss     { background: rgba(248,81,73,.18); color: #f85149; }
+.reason-time_stop     { background: rgba(88,166,255,.18); color: #58a6ff; }
+.reason-no_move       { background: rgba(210,153,34,.18); color: #d29922; }
+.reason-eod           { background: rgba(139,148,158,.18); color: #8b949e; }
+
+/* ── NAV ────────────────────────────────────────────────────── */
+.navbar { position: sticky; top: 0; z-index: 1000; }
+
+/* ── SCROLLBAR ──────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── BUTTON ─────────────────────────────────────────────────── */
+.btn-success { background: var(--green); border-color: var(--green); }
+.btn-success:hover { background: #2ea043; border-color: #2ea043; }
